@@ -1,0 +1,49 @@
+:root {
+  /* Original Pastel Palette */
+  --cozy-cream: #FFE2AF;
+  /* Background/Medium */
+  --cozy-peach: #F96E5B;
+  /* Accent/Hard */
+  --cozy-pink: #F96E5B;
+  --cozy-red: #F96E5B;
+
+  /* Derived/Functional Colors */
+  --bg-primary: #FFE2AF;
+  --bg-secondary: #FFF8E7;
+
+  --text-primary: #3F9AAE;
+  /* Primary Teal */
+  --text-secondary: #79C9C5;
+  /* Light Teal */
+
+  --accent-color: #F96E5B;
+  /* Coral */
+  --accent-hover: #D84E3B;
+
+  --task-border: #79C9C5;
+  --task-shadow: 0 4px 15px rgba(249, 110, 91, 0.2);
+
+  --inbox-bg: rgba(255, 255, 255, 0.8);
+  --jar-border: rgba(63, 154, 174, 0.5);
+
+  /* Difficulty Colors */
+  --easy-color: #79C9C5;
+  /* Light Teal - rgb(121, 201, 197) */
+  --medium-color: #3F9AAE;
+  /* Teal - rgb(63, 154, 174) */
+  --hard-color: #F96E5B;
+  /* Coral - rgb(249, 110, 91) */
+
+  --font-main: 'Quicksand',
+    sans-serif;
+}
+
+[data-theme='night'] {
+  --bg-primary: #2C2C54;
+  --bg-secondary: #474787;
+  --text-primary: #FEEAC9;
+  --text-secondary: #D1CCC0;
+  --accent-color: #706FD3;
+  --task-bg: #40407a;
+  --task-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}

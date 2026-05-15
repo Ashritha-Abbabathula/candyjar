@@ -1,0 +1,91 @@
+/* The jar container is now inside a flex item, so we center it relative to that */
+.jarContainer {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 300px;
+    /* Slightly smaller to fit safely in 1/3 view */
+    height: 400px;
+    z-index: 10;
+    pointer-events: auto;
+    /* Re-enable clicks on the jar itself */
+}
+
+/* The Lid - Metallic/Soft */
+.lid {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 240px;
+    height: 40px;
+    background: linear-gradient(180deg, #E0E0E0 0%, #BDBDBD 100%);
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    z-index: 10;
+    border-bottom: 4px solid #9E9E9E;
+}
+
+/* The Lid Knob/Detail */
+.lid::after {
+    content: '';
+    position: absolute;
+    top: -15px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 200px;
+    height: 20px;
+    background: #E0E0E0;
+    border-radius: 5px 5px 0 0;
+    border-top: 1px solid #FFF;
+}
+
+/* The Glass Body - Fuller, U-Shape */
+.glassBody {
+    position: absolute;
+    top: 30px;
+    /* Slight overlap with lid */
+    left: 50%;
+    transform: translateX(-50%);
+    width: 300px;
+    height: 360px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
+    border: 4px solid rgba(255, 255, 255, 0.5);
+    border-top: none;
+    border-radius: 30px 30px 60px 60px;
+    /* Squarer shoulders, round bottom */
+    box-shadow:
+        inset 10px 0 20px rgba(255, 255, 255, 0.2),
+        inset -10px 0 20px rgba(255, 255, 255, 0.2),
+        inset 0 -20px 40px rgba(255, 255, 255, 0.3),
+        0 10px 30px rgba(0, 0, 0, 0.1);
+    /* Soft shadow below */
+    overflow: hidden;
+    backdrop-filter: blur(2px);
+}
+
+/* Highlights/Reflections */
+.glassBody::before {
+    content: '';
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    width: 40px;
+    height: 200px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 100%);
+    border-radius: 20px;
+    transform: skewX(-10deg);
+}
+
+.glassBody::after {
+    content: '';
+    position: absolute;
+    bottom: 30px;
+    right: 30px;
+    width: 200px;
+    height: 40px;
+    background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 70%);
+    border-radius: 50%;
+    transform: rotate(-10deg);
+}
