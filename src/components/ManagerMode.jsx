@@ -28,6 +28,7 @@ const ManagerMode = () => {
 
     const [weekMonday, setWeekMonday] = useState(getMonday(new Date()));
     const [selectedDay, setSelectedDay] = useState(today || getLocalDateStr(new Date())); // Use today from context if avail
+    const [dayViewAnchor, setDayViewAnchor] = useState(today || getLocalDateStr(new Date())); // Anchor for day view 7-day window
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
 
     const [viewMode, setViewMode] = useState('day'); // 'day' or 'week'
@@ -71,11 +72,9 @@ const ManagerMode = () => {
             return dates;
         })()
         : (() => {
-            // Day View: 7 days starting from TODAY (Rolling)
-            // Use 'today' from context as the anchor for the rolling view if we are consistent
-            // But existing logic used 'today' as start.
+            // Day View: 7 days starting from dayViewAnchor (navigable)
             const dates = [];
-            const startYMD = today.split('-');
+            const startYMD = dayViewAnchor.split('-');
             const curr = new Date(startYMD[0], startYMD[1] - 1, startYMD[2]);
 
             for (let i = 0; i < 7; i++) {
@@ -89,12 +88,40 @@ const ManagerMode = () => {
     const handleDateSelect = (date) => {
         // If jumping from calendar, update week view anchor too
         setWeekMonday(getMonday(date));
+        setDayViewAnchor(date);
         setSelectedDay(date);
     };
 
     const handleJumpToToday = () => {
         setWeekMonday(getMonday(today));
+        setDayViewAnchor(today);
         setSelectedDay(today);
+    };
+
+    // Day View: Navigate the 7-day rail by week
+    const handleDayViewNextWeek = () => {
+        const startYMD = dayViewAnchor.split('-');
+        const curr = new Date(startYMD[0], startYMD[1] - 1, startYMD[2]);
+        curr.setDate(curr.getDate() + 7);
+        const newAnchor = getLocalDateStr(curr);
+        setDayViewAnchor(newAnchor);
+        setSelectedDay(newAnchor);
+    };
+
+    const handleDayViewPrevWeek = () => {
+        const startYMD = dayViewAnchor.split('-');
+        const curr = new Date(startYMD[0], startYMD[1] - 1, startYMD[2]);
+        curr.setDate(curr.getDate() - 7);
+        const newAnchor = getLocalDateStr(curr);
+        setDayViewAnchor(newAnchor);
+        setSelectedDay(newAnchor);
+    };
+
+    // Week View: Click day column to open in Day View
+    const handleWeekDayClick = (date) => {
+        setSelectedDay(date);
+        setDayViewAnchor(date);
+        setViewMode('day');
     };
 
     const handleNextWeek = () => {
@@ -111,17 +138,21 @@ const ManagerMode = () => {
         setWeekMonday(getLocalDateStr(curr));
     };
 
-
+    // HELPER: Parse YYYY-MM-DD as local date (not UTC) to avoid timezone day-shift
+    const parseLocalDate = (dateStr) => {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        return new Date(y, m - 1, d);
+    };
 
     const getDayName = (dateStr) => {
-        const date = new Date(dateStr);
+        const date = parseLocalDate(dateStr);
         return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
     };
 
-    const getDayShort = (dateStr) => new Date(dateStr).toLocaleDateString('en-US', { weekday: 'short' });
-    const getDayNum = (dateStr) => new Date(dateStr).getDate();
-    const getMonth = (dateStr) => new Date(dateStr).toLocaleDateString('en-US', { month: 'short' });
-    const getJustDayName = (dateStr) => new Date(dateStr).toLocaleDateString('en-US', { weekday: 'long' });
+    const getDayShort = (dateStr) => parseLocalDate(dateStr).toLocaleDateString('en-US', { weekday: 'short' });
+    const getDayNum = (dateStr) => parseLocalDate(dateStr).getDate();
+    const getMonth = (dateStr) => parseLocalDate(dateStr).toLocaleDateString('en-US', { month: 'short' });
+    const getJustDayName = (dateStr) => parseLocalDate(dateStr).toLocaleDateString('en-US', { weekday: 'long' });
 
     const getDifficultyColor = (diff) => {
         if (diff === 'hard') return 'var(--hard-color)';
@@ -282,8 +313,8 @@ const ManagerMode = () => {
                                         <span style={{ wordBreak: 'break-word', flex: 1 }}>{task.title}</span>
                                         {task.recurrence && task.recurrence !== 'none' && <span style={{ fontSize: '0.8rem', marginLeft: '5px', flexShrink: 0 }}>Let's 🔁</span>}
                                         <button
-                                            onClick={(e) => { 
-                                                e.stopPropagation(); 
+                                            onClick={(e) => {
+                                                e.stopPropagation();
                                                 if (task.recurrence && task.recurrence !== 'none') {
                                                     setDeletingTask(task);
                                                 } else {
@@ -351,13 +382,29 @@ const ManagerMode = () => {
                         >
                             {!isMobile && <div style={{ position: 'absolute', top: '10px', bottom: '10px', left: '50%', width: '2px', background: 'var(--cozy-peach)', opacity: 0.5, zIndex: 0 }}></div>}
 
+                            {/* Prev Week Arrow */}
+                            <button
+                                onClick={handleDayViewPrevWeek}
+                                title="Previous week"
+                                style={{
+                                    width: isMobile ? '32px' : '40px', height: isMobile ? '32px' : '40px', borderRadius: '50%',
+                                    background: '#F5F5F5', color: '#555',
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    fontSize: isMobile ? '0.9rem' : '1rem', border: '1px solid #E0E0E0',
+                                    cursor: 'pointer', zIndex: 2, flexShrink: 0,
+                                    transition: 'all 0.2s ease'
+                                }}
+                            >
+                                {isMobile ? '←' : '↑'}
+                            </button>
+
                             <div
                                 title="Calendar"
                                 style={{
                                     width: '50px', height: '50px', borderRadius: '50%',
                                     background: '#333', color: '#fff',
                                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                    fontSize: '1.2rem', marginBottom: '10px',
+                                    fontSize: '1.2rem', marginBottom: '5px',
                                     boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
                                     zIndex: 2
                                 }}
@@ -369,7 +416,7 @@ const ManagerMode = () => {
                             {upcomingDates.map((date, idx) => {
                                 const isSelected = selectedDay === date;
                                 const hasTasks = tasks.some(t => t.scheduledDate === date && !t.completed);
-                                const isFirstOfMonth = idx === 0 || new Date(date).getDate() === 1;
+                                const isFirstOfMonth = idx === 0 || parseLocalDate(date).getDate() === 1;
 
                                 return (
                                     <div key={date} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px', position: 'relative', zIndex: 5 }}>
@@ -397,6 +444,22 @@ const ManagerMode = () => {
                                     </div>
                                 );
                             })}
+
+                            {/* Next Week Arrow */}
+                            <button
+                                onClick={handleDayViewNextWeek}
+                                title="Next week"
+                                style={{
+                                    width: isMobile ? '32px' : '40px', height: isMobile ? '32px' : '40px', borderRadius: '50%',
+                                    background: '#F5F5F5', color: '#555',
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    fontSize: isMobile ? '0.9rem' : '1rem', border: '1px solid #E0E0E0',
+                                    cursor: 'pointer', zIndex: 2, flexShrink: 0,
+                                    transition: 'all 0.2s ease'
+                                }}
+                            >
+                                {isMobile ? '→' : '↓'}
+                            </button>
                         </div>
                     )}
 
@@ -498,16 +561,16 @@ const ManagerMode = () => {
                                                 setDragOverId(null);
                                             }}
                                             style={{
-                                            padding: '15px',
-                                            background: '#FAFAFA',
-                                            borderRadius: '20px',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'space-between',
-                                            borderTop: dragOverId === task.id ? '3px solid var(--accent-color)' : '3px solid transparent',
-                                            cursor: 'grab',
-                                            transition: 'all 0.15s ease'
-                                        }}>
+                                                padding: '15px',
+                                                background: '#FAFAFA',
+                                                borderRadius: '20px',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'space-between',
+                                                borderTop: dragOverId === task.id ? '3px solid var(--accent-color)' : '3px solid transparent',
+                                                cursor: 'grab',
+                                                transition: 'all 0.15s ease'
+                                            }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
                                                 <button
                                                     onClick={() => completeTask(task.id)}
@@ -531,14 +594,14 @@ const ManagerMode = () => {
                                             </div>
                                             <div style={{ display: 'flex', gap: '5px', flexShrink: 0, marginLeft: '10px' }}>
                                                 <button onClick={() => moveTaskToInbox(task.id)} style={{ width: '30px', height: '30px', borderRadius: '50%', background: '#FFF', border: '1px solid #EEE' }}>🔙</button>
-                                                <button 
+                                                <button
                                                     onClick={() => {
                                                         if (task.recurrence && task.recurrence !== 'none') {
                                                             setDeletingTask(task);
                                                         } else {
                                                             if (window.confirm('Delete this task?')) deleteTask(task.id);
                                                         }
-                                                    }} 
+                                                    }}
                                                     style={{ width: '30px', height: '30px', borderRadius: '50%', background: '#FFEBEE', color: '#D32F2F', border: 'none', cursor: 'pointer', zIndex: 10, position: 'relative' }}
                                                 >✕</button>
                                             </div>
@@ -556,19 +619,19 @@ const ManagerMode = () => {
                         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '10px', height: '100%' }}>
 
                             {/* Navigation Header */}
-                            <div style={{ 
-                                display: 'flex', 
-                                justifyContent: 'space-between', 
-                                alignItems: 'center', 
-                                padding: isMobile ? '5px' : '0 10px', 
+                            <div style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                padding: isMobile ? '5px' : '0 10px',
                                 gap: '10px',
                                 flexWrap: 'wrap' // Prevent clipping on smaller screens
                             }}>
-                                <div style={{ 
-                                    display: 'flex', 
-                                    justifyContent: isMobile ? 'space-between' : 'center', 
-                                    alignItems: 'center', 
-                                    gap: isMobile ? '10px' : '20px', 
+                                <div style={{
+                                    display: 'flex',
+                                    justifyContent: isMobile ? 'space-between' : 'center',
+                                    alignItems: 'center',
+                                    gap: isMobile ? '10px' : '20px',
                                     flex: isMobile ? '1 1 100%' : '1 1 auto',
                                     order: isMobile ? 2 : 1
                                 }}>
@@ -578,12 +641,12 @@ const ManagerMode = () => {
                                     </h2>
                                     <button onClick={handleNextWeek} style={{ background: '#FFF', border: '1px solid #DDD', borderRadius: '10px', padding: isMobile ? '8px' : '5px 12px', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.8rem' }}>{isMobile ? '→' : 'Next Week →'}</button>
                                 </div>
-                                <button onClick={handleJumpToToday} style={{ 
-                                    background: 'var(--accent-color)', 
-                                    color: '#FFF', border: 'none', 
-                                    borderRadius: '10px', 
-                                    padding: isMobile ? '8px 15px' : '8px 20px', 
-                                    fontWeight: 'bold', cursor: 'pointer', 
+                                <button onClick={handleJumpToToday} style={{
+                                    background: 'var(--accent-color)',
+                                    color: '#FFF', border: 'none',
+                                    borderRadius: '10px',
+                                    padding: isMobile ? '8px 15px' : '8px 20px',
+                                    fontWeight: 'bold', cursor: 'pointer',
                                     fontSize: '0.9rem',
                                     order: isMobile ? 1 : 2,
                                     boxShadow: '0 2px 8px rgba(249, 110, 91, 0.3)'
@@ -631,9 +694,13 @@ const ManagerMode = () => {
                                                 overflow: 'visible', // Allow popup to exceed bounds if needed (though we aim to overlay internally)
                                                 scrollSnapAlign: 'start'
                                             }}>
-                                            <div style={{ textAlign: 'center', marginBottom: '10px', paddingBottom: '5px', borderBottom: '1px solid #F5F5F5' }}>
+                                            <div
+                                                onClick={() => handleWeekDayClick(date)}
+                                                style={{ textAlign: 'center', marginBottom: '10px', paddingBottom: '5px', borderBottom: '1px solid #F5F5F5', cursor: 'pointer', transition: 'opacity 0.2s' }}
+                                                title="Click to open in Day View"
+                                            >
                                                 <div style={{ fontSize: '0.8rem', fontWeight: 'bold', color: '#757575', textTransform: 'uppercase' }}>{getJustDayName(date)}</div>
-                                                <div style={{ fontSize: '1.2rem', fontWeight: '900', color: isToday ? 'var(--accent-color)' : '#333' }}>{new Date(date).getDate()}</div>
+                                                <div style={{ fontSize: '1.2rem', fontWeight: '900', color: isToday ? 'var(--accent-color)' : '#333' }}>{parseLocalDate(date).getDate()}</div>
                                             </div>
 
                                             <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -729,69 +796,69 @@ const ManagerMode = () => {
                                                     <div style={{ fontSize: '0.7rem', color: '#BBB', textAlign: 'center', marginTop: '10px' }}>Empty</div>
                                                 )}
                                             </div>
-                                                                                          {activeAddingDate === date ? (
-                                                    <>
-                                                        {/* Backdrop for explicit close click */}
-                                                        <div 
-                                                            onClick={() => setActiveAddingDate(null)}
-                                                            style={{ position: 'fixed', inset: 0, zIndex: 90, background: 'rgba(0,0,0,0.5)', transition: 'background 0.2s' }} 
-                                                        />
+                                            {activeAddingDate === date ? (
+                                                <>
+                                                    {/* Backdrop for explicit close click */}
+                                                    <div
+                                                        onClick={() => setActiveAddingDate(null)}
+                                                        style={{ position: 'fixed', inset: 0, zIndex: 90, background: 'rgba(0,0,0,0.5)', transition: 'background 0.2s' }}
+                                                    />
+                                                    <div style={{
+                                                        position: 'fixed',
+                                                        top: '50%',
+                                                        left: '50%',
+                                                        transform: 'translate(-50%, -50%)',
+                                                        width: '90%',
+                                                        maxWidth: '400px',
+                                                        zIndex: 100,
+                                                        animation: 'popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
+                                                    }}>
                                                         <div style={{
-                                                            position: 'fixed',
-                                                            top: '50%',
-                                                            left: '50%',
-                                                            transform: 'translate(-50%, -50%)',
-                                                            width: '90%',
-                                                            maxWidth: '400px',
-                                                            zIndex: 100,
-                                                            animation: 'popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
+                                                            background: '#fff',
+                                                            borderRadius: '20px',
+                                                            boxShadow: '0 15px 40px rgba(0,0,0,0.25)',
+                                                            border: '1px solid var(--accent-color)',
+                                                            position: 'relative',
+                                                            paddingTop: '35px' // Space for close button
                                                         }}>
-                                                            <div style={{
-                                                                background: '#fff',
-                                                                borderRadius: '20px',
-                                                                boxShadow: '0 15px 40px rgba(0,0,0,0.25)',
-                                                                border: '1px solid var(--accent-color)',
-                                                                position: 'relative',
-                                                                paddingTop: '35px' // Space for close button
-                                                            }}>
-                                                                <button 
-                                                                    onClick={() => setActiveAddingDate(null)}
-                                                                    style={{
-                                                                        position: 'absolute',
-                                                                        top: '10px',
-                                                                        right: '10px',
-                                                                        background: '#F5F5F5',
-                                                                        border: 'none',
-                                                                        borderRadius: '50%',
-                                                                        width: '24px',
-                                                                        height: '24px',
-                                                                        display: 'flex',
-                                                                        alignItems: 'center',
-                                                                        justifyContent: 'center',
-                                                                        cursor: 'pointer',
-                                                                        color: '#666',
-                                                                        fontWeight: 'bold',
-                                                                        zIndex: 10
-                                                                    }}
-                                                                >✕</button>
-                                                                <TaskCreator
-                                                                    defaultDate={date}
-                                                                    onTaskAdded={() => setActiveAddingDate(null)}
-                                                                    onCancel={() => setActiveAddingDate(null)}
-                                                                    placeholder="+ Add task..."
-                                                                />
-                                                            </div>
+                                                            <button
+                                                                onClick={() => setActiveAddingDate(null)}
+                                                                style={{
+                                                                    position: 'absolute',
+                                                                    top: '10px',
+                                                                    right: '10px',
+                                                                    background: '#F5F5F5',
+                                                                    border: 'none',
+                                                                    borderRadius: '50%',
+                                                                    width: '24px',
+                                                                    height: '24px',
+                                                                    display: 'flex',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center',
+                                                                    cursor: 'pointer',
+                                                                    color: '#666',
+                                                                    fontWeight: 'bold',
+                                                                    zIndex: 10
+                                                                }}
+                                                            >✕</button>
+                                                            <TaskCreator
+                                                                defaultDate={date}
+                                                                onTaskAdded={() => setActiveAddingDate(null)}
+                                                                onCancel={() => setActiveAddingDate(null)}
+                                                                placeholder="+ Add task..."
+                                                            />
                                                         </div>
-                                                    </>
-                                                ) : (
-                                                    <button
-                                                        onClick={() => setActiveAddingDate(date)}
-                                                        style={{ width: '100%', border: '1px dashed #DDD', background: 'transparent', color: '#AAA', borderRadius: '5px', cursor: 'pointer', fontSize: '0.9rem', padding: '8px' }}
-                                                    >
-                                                        + Add Task
-                                                    </button>
-                                                )}
-                                            </div>
+                                                    </div>
+                                                </>
+                                            ) : (
+                                                <button
+                                                    onClick={() => setActiveAddingDate(date)}
+                                                    style={{ width: '100%', border: '1px dashed #DDD', background: 'transparent', color: '#AAA', borderRadius: '5px', cursor: 'pointer', fontSize: '0.9rem', padding: '8px' }}
+                                                >
+                                                    + Add Task
+                                                </button>
+                                            )}
+                                        </div>
                                     );
                                 })}
                             </div>

@@ -106,7 +106,7 @@ export const GameProvider = ({ children, user }) => {
           setDailySchedule(d.dailySchedule || [])
 
           // Daily today tasks & completions — only load if same day
-           if (d.lastCandyDate === today) {
+          if (d.lastCandyDate === today) {
             setDailyTodayTasks(d.dailyTodayTasks || [])
             setDailyCompletions(d.dailyCompletions || {})
             setDailyExclusions(d.dailyExclusions || [])
@@ -168,7 +168,7 @@ export const GameProvider = ({ children, user }) => {
     // 2. Debounce save to prevent write limits and batch rapid changes
     const timeoutId = setTimeout(async () => {
       console.log("[Firestore] Attempting to save data for user:", userId);
-      
+
       try {
         const payload = {
           tasks,
@@ -192,7 +192,7 @@ export const GameProvider = ({ children, user }) => {
         };
 
         console.log("[Firestore] Writing payload:", payload);
-        
+
         await setDoc(doc(db, "users", userId), payload);
         console.log("[Firestore] Save successful for user:", userId);
       } catch (err) {
@@ -217,13 +217,13 @@ export const GameProvider = ({ children, user }) => {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
   }, [theme])
-  
+
   /* RECYCLE BIN AUTO-CLEANUP (30 Days) */
   useEffect(() => {
     if (!hasLoaded) return;
     const thirtyDaysInMs = 30 * 24 * 60 * 60 * 1000;
     const now = Date.now();
-    
+
     setDeletedItems(prev => {
       const filtered = prev.filter(item => (now - (item.deletedAt || 0)) < thirtyDaysInMs);
       return filtered.length !== prev.length ? filtered : prev;
@@ -269,11 +269,11 @@ export const GameProvider = ({ children, user }) => {
   /* NEW DAY LOGIC (Reacts to Date Change) */
   useEffect(() => {
     if (!hasLoaded) return
-    
+
     // Check if the day has changed since our last recorded activity
     if (lastCandyDate && lastCandyDate !== today) {
       console.log("🕛 New Day Detected: Performing reset and rollover")
-      
+
       // 1. Reset Candy Jar
       setCandies([])
       setLastCandyDate(today)
@@ -292,7 +292,7 @@ export const GameProvider = ({ children, user }) => {
         if (rolledCount > 0) {
           triggerNotification(`${rolledCount} unfinished task${rolledCount > 1 ? 's' : ''} moved to today! 🏃‍♂️`);
         }
-        
+
         return updatedTasks;
       });
 
@@ -503,7 +503,7 @@ export const GameProvider = ({ children, user }) => {
     if (task) {
       // 1. Always move current instance to deleted bin
       setDeletedItems(prev => [...prev, { ...task, deletedAt: Date.now(), type: 'task' }])
-      
+
       // 2. Remove from active tasks
       setTasks(prev => {
         let newTasks = prev.filter(t => t.id !== taskId)
@@ -522,7 +522,7 @@ export const GameProvider = ({ children, user }) => {
           }
 
           const nextDateStr = nextDate.toISOString().split('T')[0]
-          
+
           newTasks.push({
             ...task,
             id: Date.now() + 1,
@@ -530,7 +530,7 @@ export const GameProvider = ({ children, user }) => {
             completed: false,
             createdAt: new Date().toISOString()
           })
-          
+
           triggerNotification(`Rescheduled for next ${task.recurrence === 'daily' ? 'time' : task.recurrence}! 📅`)
         } else {
           triggerNotification("Task moved to Deleted 🗑️")
@@ -699,14 +699,14 @@ export const GameProvider = ({ children, user }) => {
       restoreItem: (id) => {
         const item = deletedItems.find(i => i.id === id);
         if (!item) return;
-        
+
         if (item.type === 'task') setTasks(prev => [...prev, item]);
         else if (item.type === 'goal') setGoals(prev => [...prev, item]);
         else if (item.type === 'note') setStickyNotes(prev => [...prev, item]);
         else if (item.type === 'daily-task') {
           setDailyExclusions(prev => prev.filter(skipId => skipId !== id));
         }
-        
+
         setDeletedItems(prev => prev.filter(i => i.id !== id));
         triggerNotification("Item restored! ✨");
       },
