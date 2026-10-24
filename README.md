@@ -115,20 +115,20 @@ npm install
 1. Create a project at [console.firebase.google.com](https://console.firebase.google.com)
 2. Enable **Google Authentication**
 3. Create a **Firestore Database** in production mode
-4. Copy `.env.example` to `.env` and fill in your credentials:
+4. Register a **Web app** in the project settings and replace the `firebaseConfig` object in `src/firebase.js` with your project's config:
 
-```bash
-cp .env.example .env
+```js
+const firebaseConfig = {
+  apiKey: "your_api_key",
+  authDomain: "your_project.firebaseapp.com",
+  projectId: "your_project_id",
+  storageBucket: "your_project.firebasestorage.app",
+  messagingSenderId: "your_sender_id",
+  appId: "your_app_id"
+}
 ```
 
-```env
-VITE_FIREBASE_API_KEY=your_api_key
-VITE_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=your_project_id
-VITE_FIREBASE_STORAGE_BUCKET=your_project.firebasestorage.app
-VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-VITE_FIREBASE_APP_ID=your_app_id
-```
+Firebase web config values identify your project and aren't secrets; access is controlled by Firebase Auth and your Firestore security rules.
 
 ### Run Locally
 
@@ -189,9 +189,8 @@ candyjar/
 │   ├── styles/
 │   │   ├── variables.css          # Design tokens
 │   │   └── jar.css                # Candy jar CSS
-│   └── firebase.js                # Firebase config (uses .env)
-├── .env.example                   # Environment variable template
-├── .gitignore                     # Includes .env
+│   └── firebase.js                # Firebase project config
+├── .gitignore
 ├── vite.config.js
 └── README.md
 ```
